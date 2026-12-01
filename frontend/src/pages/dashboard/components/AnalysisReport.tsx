@@ -6,6 +6,7 @@ import { isCrtshReport, isHarvesterReport } from '../services/sourceReports'
 import { loadClientData, loadSourceRawResult } from '../services/clientData'
 import type { ClientData, Source } from '../services/clientData'
 import { isActiveSource, sourceIssueSummary } from '../services/sourcePolicy'
+import { exportAnalysisToPdf } from '../services/exportAnalysisPdf'
 import { exportOverviewToExcel } from '../services/exportOverview'
 import LiveSourceLogDialog from '../screens/sources/components/LiveSourceLogDialog'
 import './analysisReport.css'
@@ -29,7 +30,7 @@ export default function AnalysisReport({ data }: { data: ClientData }) {
   const [selected, setSelected] = useState('')
   const [snapshot, setSnapshot] = useState<ClientData | null>(null)
   const [error, setError] = useState('')
-  const [exporting, setExporting] = useState(false)
+  const [exporting, setExporting] = useState<'pdf' | 'xlsx' | null>(null)
   const [exportError, setExportError] = useState('')
   useEffect(() => {
     if (!selected) return
@@ -38,17 +39,24 @@ export default function AnalysisReport({ data }: { data: ClientData }) {
     return () => { active = false }
   }, [selected, data.organization.id])
   const reportData = selected ? snapshot : data
+  async function exportPdf() {
+    if (!reportData?.latestFinishedScan || exporting) return
+    setExporting('pdf')
+    setExportError('')
+    try { await exportAnalysisToPdf(reportData, reportData.latestFinishedScan) }
+    catch { setExportError('No se pudo generar el archivo PDF. Intenta de nuevo.') }
+    finally { setExporting(null) }
+  }
   async function exportExcel() {
     if (!reportData?.latestFinishedScan || exporting) return
-    setExporting(true)
+    setExporting('xlsx')
     setExportError('')
     try { await exportOverviewToExcel(reportData, reportData.latestFinishedScan) }
-    catch { setExportError('No se pudo generar el archivo de Excel. Intenta de nuevo.') }
-    finally { setExporting(false) }
+    catch { setExportError('No se pudo generar el archivo Excel. Intenta de nuevo.') }
+    finally { setExporting(null) }
   }
   return <div className="analysis-page">
-    <header className="analysis-page-heading"><p>Consulta cada ejecución, su cobertura y la evidencia que sustenta el reporte.</p></header>
-    <div className="analysis-report-toolbar"><label htmlFor="analysis-report-select"><span>Análisis del reporte</span><select id="analysis-report-select" value={selected} onChange={event => { setSelected(event.target.value); setSnapshot(null); setError(''); setExportError('') }}><option value="">Último análisis terminado</option>{data.scans.filter(scan => scan.finalizado_en && scan.estado !== 'cancelado').map(scan => <option key={scan.id} value={scan.id}>{new Date(scan.finalizado_en!).toLocaleString('es-MX')} · {scan.estado}</option>)}</select></label><span className="analysis-current-state" role="status">{selected && !snapshot ? 'Cargando…' : reportData?.latestFinishedScan?.estado ?? 'Sin análisis'}</span><button type="button" className="overview-export-button" onClick={() => void exportExcel()} disabled={exporting || !reportData?.latestFinishedScan}>{exporting ? 'Generando Excel…' : 'Exportar a Excel'}</button></div>
+    <div className="analysis-report-toolbar"><div className="analysis-select-group"><label htmlFor="analysis-report-select"><span>Análisis del reporte</span><select id="analysis-report-select" value={selected} onChange={event => { setSelected(event.target.value); setSnapshot(null); setError(''); setExportError('') }}><option value="">Último análisis terminado</option>{data.scans.filter(scan => scan.finalizado_en && scan.estado !== 'cancelado').map(scan => <option key={scan.id} value={scan.id}>{new Date(scan.finalizado_en!).toLocaleString('es-MX')} · {scan.estado}</option>)}</select></label><span className="analysis-current-state" role="status">{selected && !snapshot ? 'Cargando…' : reportData?.latestFinishedScan?.estado ?? 'Sin análisis'}</span></div><div className="analysis-export-actions"><button type="button" className="overview-export-button" onClick={() => void exportExcel()} disabled={Boolean(exporting) || !reportData?.latestFinishedScan}>{exporting === 'xlsx' ? 'Generando Excel…' : 'Descargar Excel'}</button><button type="button" className="overview-export-button" onClick={() => void exportPdf()} disabled={Boolean(exporting) || !reportData?.latestFinishedScan}>{exporting === 'pdf' ? 'Generando PDF…' : 'Descargar PDF'}</button></div></div>
     {exportError && <p className="client-error" role="alert">{exportError}</p>}
     {error ? <p className="client-error" role="alert">{error}</p> : selected && !snapshot ? <p role="status">Cargando reporte…</p> : reportData?.latestFinishedScan ? <ReportContent key={selected || data.latestFinishedScan?.id} data={reportData} /> : <p className="client-empty" role="status">Todavía no hay análisis terminados. El reporte aparecerá al finalizar una ejecución.</p>}
   </div>

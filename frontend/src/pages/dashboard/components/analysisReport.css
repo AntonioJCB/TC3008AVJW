@@ -25,6 +25,12 @@
 .report-summary-lead { margin: 18px 0 14px; padding: 16px 18px; border-left: 3px solid var(--teal); border-radius: 8px; background: var(--theme-field); }
 .report-summary-lead strong { color: var(--ink); font-size: 14px; }
 .report-summary-lead p { margin: 5px 0 0; }
+.report-coverage-issues, .report-dns-explanation { margin: 12px 0; padding: 14px 16px; border: 1px solid var(--line-soft); border-radius: 9px; background: var(--theme-field); }
+.report-coverage-issues { border-left: 3px solid var(--bronze); }
+.report-coverage-issues strong, .report-dns-explanation strong { color: var(--ink); }
+.report-coverage-issues ul, .report-dns-explanation ul { margin: 8px 0; padding-left: 20px; }
+.report-coverage-issues p { margin: 8px 0 0; }
+.report-coverage-advice { display: block; margin-top: 3px; }
 .report-disclosures { display: grid; gap: 8px; }
 .report-disclosures details { min-width: 0; padding: 13px 16px; border: 1px solid var(--line-soft); border-radius: 9px; background: var(--theme-surface-alt); }
 .report-disclosures summary { font-size: 14px; font-weight: 750; }

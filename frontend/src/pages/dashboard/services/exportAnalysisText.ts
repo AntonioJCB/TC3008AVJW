@@ -1,4 +1,5 @@
 import type { ClientData, Scan } from './clientData'
+import { dnsControlsForFinding, missingEvaluatorExplanation, sourceCoverageAdvice } from './reportInterpretation'
 
 const dateTime = (value: string | null) => value ? new Date(value).toLocaleString('es-MX') : 'No registrado'
 const line = (label: string, value: string | number) => `${label}: ${value}`
@@ -34,6 +35,11 @@ export function buildAnalysisText(data: ClientData, scan: Scan): string {
       line('Resultado parcial', risk.es_parcial ? 'Sí' : 'No'),
       line('Fuentes faltantes', risk.fuentes_faltantes.join(', ') || 'Ninguna registrada'),
     )
+    const missingEvaluators = risk.cobertura?.no_evaluadas?.filter((item) => item.motivo === 'sin_evaluador') ?? []
+    if (missingEvaluators.length) {
+      lines.push(line('Reglas sin evaluador (no aportan al puntaje)', missingEvaluators.map((item) => item.codigo).join(', ')))
+      for (const item of missingEvaluators) if (missingEvaluatorExplanation(item.codigo)) lines.push(`  ${item.codigo}: ${missingEvaluatorExplanation(item.codigo)}`)
+    }
   } else lines.push('No se guardó un puntaje para este análisis.')
 
   lines.push('', 'FUENTES', '-------')
@@ -41,7 +47,11 @@ export function buildAnalysisText(data: ClientData, scan: Scan): string {
   for (const result of data.sourceResults) {
     lines.push(`${sourceNames.get(result.fuente_id) ?? result.fuente_id}: ${result.estado}${result.error ? ' (con incidencias)' : ''}`)
     lines.push(`  Observaciones generadas: ${result.observaciones_generadas}; nuevas: ${result.observaciones_nuevas}; duplicadas: ${result.observaciones_duplicadas}`)
-    if (result.error) lines.push(`  Error o limitación: ${result.error}`)
+    if (result.error) {
+      lines.push(`  Error o limitación: ${result.error}`)
+      const advice = sourceCoverageAdvice(sourceNames.get(result.fuente_id) ?? '', result.error)
+      if (advice) lines.push(`  Acción sugerida: ${advice}`)
+    }
   }
 
   lines.push('', 'ACTIVOS Y COBERTURA', '-------------------', line('Activos del inventario', data.assetCount))
@@ -56,8 +66,12 @@ export function buildAnalysisText(data: ClientData, scan: Scan): string {
   lines.push('', 'HALLAZGOS', '----------', line('Total', data.findings.length))
   if (!data.findings.length) lines.push('No se registraron hallazgos para este análisis.')
   for (const finding of data.findings) {
-    lines.push(`- ${rules.get(finding.regla_id ?? '') ?? 'Sin regla'} | ${finding.severidad} | ${finding.estado} | ${assetNames.get(finding.activo_id) ?? finding.activo_id}`)
+    const code = rules.get(finding.regla_id ?? '') ?? 'Sin regla'
+    lines.push(`- ${code} | ${finding.severidad} | ${finding.estado} | ${assetNames.get(finding.activo_id) ?? finding.activo_id}`)
     lines.push(`  Fuente: ${sourceNames.get(finding.fuente_id) ?? finding.fuente_id}; confianza: ${Math.round(finding.confianza * 100)}%`)
+    if (code === 'CONF-003') for (const control of dnsControlsForFinding(finding, data.observations)) {
+      lines.push(`  ${control.name}: ${control.issues.join(' ') || 'Sin verificación suficiente en este análisis.'}`)
+    }
     if (finding.evidencia) lines.push(`  Evidencia: ${JSON.stringify(finding.evidencia)}`)
   }
 

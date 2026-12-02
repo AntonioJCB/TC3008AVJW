@@ -6,7 +6,7 @@ export const navigation = [
   { path: '/home/fuentes', label: 'Fuentes', section: 'fuentes', group: 'Descubrimiento', icon: '⌕' },
   { path: '/home/hallazgos', label: 'Hallazgos', section: 'hallazgos', group: 'Seguridad', icon: '△' },
   { path: '/home/historial', label: 'Historial', section: 'historial', group: 'Seguridad', icon: '◔' },
-  { path: '/home/asistente', label: 'Asistente', section: 'asistente', group: 'Análisis', icon: '✦' },
+  { path: '/home/asistente', label: 'H.E.R.B.I.E', section: 'asistente', group: 'Análisis', icon: '✦' },
   { path: '/home/configuracion', label: 'Configuración', section: 'configuracion', group: 'Análisis', icon: '⚙' },
 ] as const
 

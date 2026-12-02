@@ -2,6 +2,7 @@ import type { Worksheet } from 'exceljs'
 import type { ClientData, Risk, Scan } from './clientData'
 import { liveAssets, liveFindings } from './liveAdapters'
 import { isActiveSource } from './sourcePolicy'
+import { reportFileName } from './reportFileName'
 
 // Colores del libro (ARGB). Se mantienen sobrios para que el archivo se imprima bien.
 const HEADER_FILL = 'FF12303F'
@@ -21,17 +22,6 @@ function riskFor(data: ClientData, scan: Scan | null): Risk | null {
 
 function toDate(value: string | null | undefined): Date | null {
   return value ? new Date(value) : null
-}
-
-function pad(value: number) {
-  return String(value).padStart(2, '0')
-}
-
-/** Nombre del archivo: Reporte_<dominio>_<fecha>.xlsx (fecha local, AAAA-MM-DD). */
-export function reportFileName(domain: string, now = new Date()): string {
-  const safeDomain = domain.trim().toLowerCase().replace(/[^a-z0-9.-]+/g, '_') || 'organizacion'
-  const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-  return `Reporte_${safeDomain}_${date}.xlsx`
 }
 
 function styleHeader(sheet: Worksheet, rowNumber: number) {
@@ -75,7 +65,7 @@ function scanStatus(scan: Scan, risk: Risk | null): string {
  * Genera y descarga un Excel con la información del resumen (overview).
  * Usa los mismos datos que la pantalla (ClientData), así las cifras coinciden.
  */
-export async function exportOverviewToExcel(data: ClientData, latest: Scan | null): Promise<void> {
+export async function exportOverviewToExcel(data: ClientData, latest: Scan): Promise<void> {
   // Se carga bajo demanda para no aumentar el tamaño inicial de la aplicación.
   // exceljs es CommonJS: según el empaquetador, la clase llega en `default` o en el módulo mismo.
   const excelModule = await import('exceljs')
@@ -84,10 +74,10 @@ export async function exportOverviewToExcel(data: ClientData, latest: Scan | nul
   const risk = riskFor(data, latest)
   const findings = liveFindings(data)
   const sourceResults = new Map(data.sourceResults.map((result) => [result.fuente_id, result]))
-  const activeSources = data.sources.filter((source) => isActiveSource(source.nombre))
-  const activeIds = new Set(activeSources.map((source) => source.id))
-  const consulted = data.sourceResults.filter((result) => activeIds.has(result.fuente_id) && result.estado === 'completado' && !result.error).length
-  const coverage = activeSources.length ? Math.round(consulted / activeSources.length * 100) : 0
+  const reportSources = data.sources.filter((source) => isActiveSource(source.nombre) || sourceResults.has(source.id))
+  const reportIds = new Set(reportSources.map((source) => source.id))
+  const consulted = data.sourceResults.filter((result) => reportIds.has(result.fuente_id) && result.estado === 'completado' && !result.error).length
+  const coverage = reportSources.length ? Math.round(consulted / reportSources.length * 100) : 0
 
   const workbook = new Workbook()
   workbook.creator = 'BaxterSec'
@@ -102,6 +92,7 @@ export async function exportOverviewToExcel(data: ClientData, latest: Scan | nul
   summary.addRow(['Fecha del reporte', now]).getCell(2).numFmt = DATE_FORMAT
   summary.addRow(['Último análisis terminado', toDate(latest?.finalizado_en) ?? 'Todavía no hay un análisis terminado']).getCell(2).numFmt = DATE_FORMAT
   summary.addRow(['Estado del último análisis', latest?.estado ?? 'Pendiente'])
+  summary.addRow(['ID del análisis', latest.id])
   summary.getColumn(2).alignment = { horizontal: 'left' }
   summary.addRow([])
 
@@ -131,7 +122,7 @@ export async function exportOverviewToExcel(data: ClientData, latest: Scan | nul
     ['Hallazgos abiertos del último análisis', data.findings.filter((item) => item.estado === 'abierto').length],
     ['Observaciones del último análisis', data.observations.length],
     ['Fuentes completadas', consulted],
-    ['Cobertura de fuentes (%)', coverage],
+    ['Cobertura de fuentes del reporte (%)', coverage],
   ])
   const notes: string[] = []
   if (data.assetCount > data.assets.length) notes.push(`Activos: se listan ${data.assets.length} de ${data.assetCount}.`)
@@ -189,18 +180,33 @@ export async function exportOverviewToExcel(data: ClientData, latest: Scan | nul
     }))
   if (!data.assets.length) assetsSheet.addRow(['Aún no hay activos descubiertos.'])
 
-  // ───────── 5. Fuentes ─────────
+  // ───────── 5. Observaciones del análisis seleccionado ─────────
+  const observationsSheet = workbook.addWorksheet('Observaciones')
+  setWidths(observationsSheet, [38, 24, 20, 50, 85])
+  const assetValues = new Map(data.assets.map((asset) => [asset.id, asset.valor]))
+  const sourceNames = new Map(data.sources.map((source) => [source.id, source.nombre]))
+  addTable(observationsSheet, ['Activo', 'Fuente', 'Tipo', 'Valor / referencia', 'Datos de evidencia'],
+    data.observations.map((observation) => [
+      assetValues.get(observation.activo_id) ?? observation.activo_id,
+      sourceNames.get(observation.fuente_id) ?? observation.fuente_id,
+      observation.atributo,
+      String(observation.datos?.valor ?? observation.datos?.ip ?? observation.datos?.cve ?? ''),
+      JSON.stringify(observation.datos),
+    ]))
+  if (!data.observations.length) observationsSheet.addRow(['No hay observaciones registradas para este análisis.'])
+
+  // ───────── 6. Fuentes ─────────
   const sourcesSheet = workbook.addWorksheet('Fuentes')
   setWidths(sourcesSheet, [24, 18, 16, 16, 14, 14, 44])
   addTable(sourcesSheet, ['Fuente', 'Tipo de acceso', 'Estado (último análisis)', 'Observaciones generadas', 'Nuevas', 'Duplicadas', 'Error'],
-    activeSources.map((source) => {
+    reportSources.map((source) => {
       const result = sourceResults.get(source.id)
       return [source.nombre, source.tipo_acceso, result?.estado ?? 'Sin ejecutar', result?.observaciones_generadas ?? null, result?.observaciones_nuevas ?? null, result?.observaciones_duplicadas ?? null, result?.error ?? null]
     }))
   sourcesSheet.addRow([])
-  sourcesSheet.addRow(['Cobertura del análisis (%)', coverage]).font = { bold: true }
+  sourcesSheet.addRow(['Cobertura de fuentes del reporte (%)', coverage]).font = { bold: true }
 
-  // ───────── 6. Actividad reciente ─────────
+  // ───────── 7. Actividad reciente ─────────
   const activity = workbook.addWorksheet('Actividad reciente')
   setWidths(activity, [22, 22, 16, 16])
   addTable(activity, ['Inicio', 'Fin', 'Estado', 'Puntaje de riesgo'],
@@ -213,9 +219,9 @@ export async function exportOverviewToExcel(data: ClientData, latest: Scan | nul
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = reportFileName(data.organization.dominio_principal, now)
+  link.download = reportFileName(data.organization.dominio_principal, latest, 'xlsx')
   document.body.appendChild(link)
   link.click()
   link.remove()
-  URL.revokeObjectURL(url)
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }

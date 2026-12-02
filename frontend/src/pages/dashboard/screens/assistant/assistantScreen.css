@@ -1,5 +1,4 @@
 .assistant-chat { margin-bottom: 18px; }
-.assistant-chat-context { margin: 20px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .assistant-chat-suggestions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 .assistant-chat-suggestions button { display: inline-flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--theme-surface-alt); color: var(--ink); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .assistant-chat-suggestions button:hover { border-color: var(--teal); }

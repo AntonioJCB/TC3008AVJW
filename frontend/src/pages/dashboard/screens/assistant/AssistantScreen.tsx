@@ -3,6 +3,7 @@ import { ArrowRight, Send, Sparkles } from 'lucide-react'
 import { demoAnswers } from '../../services/demoData'
 import { sendAssistantMessage, type AssistantMessage } from '../../services/assistantChat'
 import AnswerPanel from './components/AnswerPanel'
+import InfoTip from '../../components/InfoTip'
 import type { ClientData } from '../../services/clientData'
 import './assistantScreen.css'
 
@@ -42,8 +43,7 @@ function AssistantChat({ scanId }: { scanId: string | null }) {
   }
 
   return <section className="content-card assistant-section assistant-chat" aria-labelledby="assistant-title">
-    <div className="section-heading"><div><div className="eyebrow">ASISTENTE DE IA</div><h2 id="assistant-title">Chat con Claude</h2><p>Pregunta por los resultados de tu organización.</p></div><Sparkles size={23} className="assistant-sparkle" /></div>
-    <p className="assistant-chat-context">{scanId ? 'Las respuestas usan el último análisis terminado y no modifican el Risk Score.' : 'Aún no hay un análisis terminado. Puedes preguntar cuándo habrá resultados para explicar.'}</p>
+    <div className="section-heading"><div><div className="eyebrow">ASISTENTE DE IA</div><div className="portal-info-heading"><h2 id="assistant-title">H.E.R.B.I.E</h2><InfoTip label="H.E.R.B.I.E" text={`Explica los resultados, hallazgos y riesgos de tu organización. ${scanId ? 'Sus respuestas usan el último análisis terminado y no modifican el Risk Score.' : 'Aún no hay un análisis terminado; los resultados estarán disponibles cuando finalice uno.'}`} /></div></div><Sparkles size={23} className="assistant-sparkle" /></div>
     {messages.length === 0 && <div className="assistant-chat-suggestions" aria-label="Preguntas sugeridas">{suggestions.map((question) => <button key={question} type="button" onClick={() => void ask(question)} disabled={pendingQuestion !== null}>{question}<ArrowRight size={16} /></button>)}</div>}
     <div className="assistant-chat-messages" role="log" aria-label="Conversación con el asistente" aria-live="polite">
       {messages.map((message, index) => <div key={index} className={'assistant-chat-message ' + message.role}><span>{message.role === 'user' ? 'TÚ' : 'BAXTERSEC · CLAUDE'}</span><p>{message.content}</p></div>)}
@@ -72,7 +72,7 @@ export default function AssistantScreen({ data }: { data?: ClientData }) {
     </>
   }
   return <section className="content-card assistant-section" aria-labelledby="assistant-title">
-    <div className="section-heading"><div><div className="eyebrow">EXPLICACIÓN</div><h2 id="assistant-title">Asistente de análisis</h2><p>Respuestas preparadas para mostrar el recorrido visual.</p></div><Sparkles size={23} className="assistant-sparkle" /></div>
+    <div className="section-heading"><div><div className="eyebrow">EXPLICACIÓN</div><h2 id="assistant-title">H.E.R.B.I.E</h2><p>Respuestas preparadas para mostrar el recorrido visual.</p></div><Sparkles size={23} className="assistant-sparkle" /></div>
     <div className="assistant-notice">Este prototipo no llama a un modelo de IA. Selecciona una pregunta de ejemplo.</div>
     <div className="prompt-list">{(Object.keys(demoAnswers) as Array<keyof typeof demoAnswers>).map((key) => <button key={key} type="button" className={topic === key ? 'active' : ''} onClick={() => setTopic(key)}>{demoAnswers[key].question}<ArrowRight size={16} /></button>)}</div>
     <AnswerPanel answer={demoAnswers[topic].answer} />

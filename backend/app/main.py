@@ -48,6 +48,7 @@ from app.settings import Settings, get_settings  # noqa: F401
 from app.assistant.chat import AsistenteError, AsistenteNoDisponible, Mensaje, crear_asistente
 from app.assistant.contexto import cargar_contexto, escaneo_mas_reciente
 from app.scan_service import COMPLETADO, INCOMPLETO
+<<<<<<< HEAD
 from app.source_policy import (
     CRTSH_DISABLED_REASON,
     DISABLED_SOURCE_STATE,
@@ -56,6 +57,8 @@ from app.source_policy import (
     enabled_runner_sources,
     is_disabled_source_result,
 )
+=======
+>>>>>>> feature/asistente-ia
 
 logger = logging.getLogger(__name__)
 _risk_recovery_lock = asyncio.Lock()

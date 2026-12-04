@@ -12,6 +12,11 @@ load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 from app.spiderfoot_passive import DEFAULT_MODULES as DEFAULT_SPIDERFOOT_MODULES
 
+def _clean_secret(value: str) -> str | None:
+    value = value.strip()
+    if not value or value.lower().startswith(("replace-", "pega-")):
+        return None
+    return value
 
 def _enabled(name: str, default: bool) -> bool:
     value = os.getenv(name)
@@ -50,8 +55,11 @@ class Settings:
     anthropic_api_key: str | None = None
     anthropic_model: str = "claude-haiku-5-5"
     assistant_max_tokens: int = 1000
+<<<<<<< HEAD
     scan_max_targets: int = 20
     nvd_api_key: str | None = None
+=======
+>>>>>>> feature/asistente-ia
 
     @classmethod
     def from_environment(cls) -> Settings:
@@ -109,6 +117,7 @@ class Settings:
             scan_timeout_seconds=float(os.getenv("SCAN_TIMEOUT_SECONDS", "2100")),
             crtsh_retries=max(1, min(2, int(os.getenv("CRTSH_RETRIES", "2")))),
             frontend_url=os.getenv("FRONTEND_URL", "http://localhost:5173").strip().rstrip("/"),
+<<<<<<< HEAD
             crtsh_timeout_seconds=max(
                 1, min(15, float(os.getenv("CRTSH_TIMEOUT_SECONDS", "15")))
             ),
@@ -119,6 +128,9 @@ class Settings:
             scan_max_targets=max(1, min(100, int(os.getenv("SCAN_MAX_TARGETS", "20")))),
             censys_max_ips=int(os.getenv("CENSYS_MAX_IPS", "10")),
             censys_pause_seconds=float(os.getenv("CENSYS_PAUSE_SECONDS", "1.1")),
+=======
+            crtsh_timeout_seconds=float(os.getenv("CRTSH_TIMEOUT_SECONDS", "60")),
+>>>>>>> feature/asistente-ia
             anthropic_api_key=_clean_secret(os.getenv("ANTHROPIC_API_KEY", "")),
             anthropic_model=os.getenv("ANTHROPIC_MODEL", "claude-haiku-5-5").strip(),
             assistant_max_tokens=int(os.getenv("ASSISTANT_MAX_TOKENS", "1000")),

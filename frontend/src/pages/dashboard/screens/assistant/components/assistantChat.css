@@ -1,0 +1,39 @@
+.assistant-chat { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+.assistant-chat-note { margin: 0; padding: 10px 14px; border: 1px solid var(--line-soft); border-radius: 10px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+.assistant-chat-list { display: flex; flex-direction: column; gap: 14px; min-height: 220px; max-height: 520px; overflow-y: auto; padding: 14px; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--theme-field); }
+.assistant-chat-empty { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; color: var(--muted); font-size: 14px; }
+.assistant-chat-empty p { margin: 0; }
+.assistant-chat-suggestions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+.assistant-chat-suggestions button { padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+.assistant-chat-suggestions button:hover { border-color: var(--teal); color: var(--link-hover); }
+
+.chat-turn { display: flex; gap: 10px; align-items: flex-start; }
+.chat-turn.user { flex-direction: row-reverse; }
+.chat-avatar { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--theme-surface-alt); color: var(--teal); }
+.chat-bubble { max-width: min(760px, 85%); padding: 10px 14px; border-radius: 12px; background: var(--theme-surface-alt); color: var(--ink); font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.chat-turn.user .chat-bubble { background: var(--panel); border: 1px solid var(--line); }
+.chat-thinking { color: var(--muted); font-style: italic; }
+.chat-bubble > :first-child { margin-top: 0; }
+.chat-bubble > :last-child { margin-bottom: 0; }
+.chat-bubble p, .chat-bubble ul, .chat-bubble ol { margin: 0 0 10px; }
+.chat-bubble ul, .chat-bubble ol { padding-left: 20px; }
+.chat-bubble h1, .chat-bubble h2, .chat-bubble h3, .chat-bubble h4 { margin: 14px 0 6px; font-size: 15px; color: var(--theme-heading); }
+.chat-bubble code { padding: 1px 5px; border-radius: 4px; background: var(--bg); font-size: 13px; }
+
+.assistant-chat-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 1px solid var(--risk-critical); border-radius: 10px; color: var(--risk-critical); font-size: 13px; }
+.assistant-chat-error button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid currentColor; border-radius: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+
+.assistant-chat-form { display: flex; gap: 10px; align-items: flex-end; }
+.assistant-chat-form textarea { flex: 1; min-height: 44px; max-height: 140px; resize: vertical; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--theme-field); color: var(--ink); font: inherit; font-size: 14px; }
+.assistant-chat-form textarea:focus-visible, .assistant-chat-send:focus-visible, .assistant-chat-clear:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.assistant-chat-send { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 16px; border: 1px solid var(--teal); border-radius: 10px; background: transparent; color: var(--link); font: inherit; font-weight: 600; cursor: pointer; }
+.assistant-chat-send:disabled, .assistant-chat-clear:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.assistant-chat-tools { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--meta); font-size: 12px; }
+.assistant-chat-clear { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px; border: 0; background: none; color: var(--link); font: inherit; font-size: 12px; cursor: pointer; }
+
+.assistant-saved { margin-top: 28px; }
+.assistant-saved h3 { margin: 0 0 10px; font-size: 15px; color: var(--theme-heading); }
+
+.chat-sr-label { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
